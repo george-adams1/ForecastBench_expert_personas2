@@ -4,6 +4,9 @@ Prompt loader utility for loading versioned prompts from markdown files.
 
 from pathlib import Path
 from typing import Dict
+from string import Formatter
+
+from forecastbench_experts.data.dataloader import Question
 
 
 class PromptLoader:
@@ -113,10 +116,64 @@ def load_prompt(prompt_name: str, version: str = "v1", **kwargs) -> str:
     prompt = loader.load_prompt(prompt_name, version)
 
     if kwargs:
-        # Only format if variables are provided
-        prompt = prompt.format(**kwargs)
+        # Only format if variables are provided; allow partial formatting by leaving missing fields unchanged
+
+        class _SafeDict(dict):
+            def __missing__(self, key):
+                return "{" + key + "}"
+
+        # Determine which top-level field names are actually used in the prompt,
+        # so we can ignore any extra kwargs not referenced by the format string.
+        formatter = Formatter()
+        field_names = set()
+        for _, field_name, _, _ in formatter.parse(prompt):
+            if field_name:
+                # For field names with attribute/index access like "user.name" or "data[0]",
+                # consider only the top-level key ("user" or "data") when matching kwargs.
+                top = field_name.split(".")[0].split("[")[0]
+                if top:
+                    field_names.add(top)
+
+        filtered_kwargs = {k: v for k, v in kwargs.items() if k in field_names}
+
+        try:
+            prompt = prompt.format(**filtered_kwargs)
+        except KeyError:
+            prompt = prompt.format_map(_SafeDict(filtered_kwargs))
 
     return prompt
+
+
+def format_prompt_from_question(prompt: str, question: Question) -> str:
+    """
+    Format a prompt string using a Question object.
+
+    Args:
+        prompt: The prompt string with placeholders
+        question: Question object containing data for formatting
+
+    Returns:
+        The formatted prompt string
+    """
+    return prompt.format(**question.as_dict())
+
+
+def load_prompt_with_question(
+    prompt_name: str, version: str, question: Question
+) -> str:
+    """
+    Load a prompt and format it with data from a Question object.
+
+    Args:
+        prompt_name: Name of the prompt
+        version: Version of the prompt
+        question: Question object containing data for formatting
+
+    Returns:
+        The formatted prompt string
+    """
+    prompt = load_prompt(prompt_name, version)
+    return format_prompt_from_question(prompt, question)
 
 
 # Preload commonly used prompts as constants for backward compatibility

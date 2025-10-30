@@ -1,10 +1,12 @@
 import json
 from pathlib import Path
 from typing import Dict, List, Optional, Union
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, asdict
 from datetime import datetime
 import pandas as pd
 from collections import defaultdict
+
+DEFAULT_RESOLUTION_DATE = "2025-07-21"
 
 
 @dataclass
@@ -25,6 +27,14 @@ class Question:
     combination_of: str
     resolution_dates: str
     topic: Optional[str] = None
+
+    def __str__(self):
+        # automatic pretty string representation
+        items = [f"  {k}: {v!r}" for k, v in asdict(self).items()]
+        return f"{self.__class__.__name__}(\n" + "\n".join(items) + "\n)"
+
+    def as_dict(self) -> Dict:
+        return asdict(self)
 
 
 @dataclass
@@ -51,7 +61,7 @@ class Forecast:
 
 
 class ForecastDataLoader:
-    def __init__(self, data_dir: str = "dataset/datasets"):
+    def __init__(self, data_dir: str = "data/datasets"):
         self.data_dir = Path(data_dir)
         self.questions: Dict[str, Question] = {}
         self.resolutions: Dict[str, Resolution] = {}
@@ -77,6 +87,8 @@ class ForecastDataLoader:
                     question = Question(**q_data)
                     self._add_topic(question)
                     self.questions[question.id] = question
+        else:
+            raise FileNotFoundError(f"Question file not found: {question_file}")
 
     def _add_topic(self, question: Question):
         if not hasattr(self, "_nomic_df"):
@@ -185,7 +197,9 @@ class ForecastDataLoader:
                 results.append(question)
         return results
 
-    def is_resolved(self, question_id: str, resolution_date: str) -> bool:
+    def is_resolved(
+        self, question_id: str, resolution_date: str = DEFAULT_RESOLUTION_DATE
+    ) -> bool:
         """Return True if the given question_id has a resolution on the given date and it is resolved."""
         resolutions = self.resolutions.get(question_id)
         if not resolutions:
@@ -196,7 +210,7 @@ class ForecastDataLoader:
         return False
 
     def get_resolution(
-        self, question_id: str, resolution_date: str
+        self, question_id: str, resolution_date: str = DEFAULT_RESOLUTION_DATE
     ) -> Optional[Resolution]:
         """Return the Resolution for a given question_id and resolution_date (string)."""
         resolutions = self.resolutions.get(question_id)
@@ -211,7 +225,7 @@ class ForecastDataLoader:
         self,
         *,  # make sure to use keyword arguments
         question_id: Optional[str] = None,
-        resolution_date: Optional[str] = None,
+        resolution_date: Optional[str] = DEFAULT_RESOLUTION_DATE,
         user_id: Optional[str] = None,
         topic: Optional[str] = None,
     ) -> List[Forecast]:
@@ -237,7 +251,7 @@ class ForecastDataLoader:
         self,
         *,  # make sure to use keyword arguments
         question_id: Optional[str] = None,
-        resolution_date: Optional[str] = None,
+        resolution_date: Optional[str] = DEFAULT_RESOLUTION_DATE,
         user_id: Optional[str] = None,
         topic: Optional[str] = None,
     ) -> List[Forecast]:

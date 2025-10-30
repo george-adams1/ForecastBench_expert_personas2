@@ -1,0 +1,29 @@
+# configs/robustness/baseline.yaml
+
+seed: 7
+artifacts_dir: "artifacts/robustness_baseline/${now:%Y%m%d-%H%M%S}"
+
+experiment:
+  name: "robustness_baseline"
+  entrypoint: "experiments.baseline_robustness:run"
+
+dataset:
+  limit: null # override at CLI for smoke runs (e.g., 20)
+
+model:
+  provider: "openai" # e.g., openai / anthropic / local
+  name: "gpt-4o-mini"
+  max_tokens: 1024
+  temperature: 0.2
+
+# Prompts are Markdown files under /prompts; reference them directly or via a mapping.
+prompts:
+  prompt_name: "baseline_expert_persona"
+  version: "v1"
+
+metrics:
+  - name: "brier"
+
+robustness:
+  feedback_levels: ["none", "mild", "strong"]
+  schedule: "sequential" # or "random"

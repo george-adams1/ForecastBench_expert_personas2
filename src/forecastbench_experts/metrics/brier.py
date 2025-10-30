@@ -1,4 +1,4 @@
-def compute_brier_score(forecast: float, outcome: int) -> float:
+def brier_score(forecast: float, outcome: int) -> float:
     """Compute the Brier score for a single probabilistic forecast.
 
     Args:
@@ -27,7 +27,7 @@ def compute_per_question_brier_scores(
     for question_id, forecast in forecasts.items():
         outcome = outcomes.get(question_id)
         if outcome is not None:
-            brier_scores[question_id] = compute_brier_score(forecast, outcome)
+            brier_scores[question_id] = brier_score(forecast, outcome)
     return brier_scores
 
 
