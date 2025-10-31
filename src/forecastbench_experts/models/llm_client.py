@@ -232,7 +232,7 @@ if __name__ == "__main__":
         "model": {
             "provider": "openai",
             "name": "gpt-4o-mini",
-            "max_tokens": 256,
+            "max_tokens": 1024,
             "temperature": 0.2,
         }
     }
@@ -252,7 +252,7 @@ if __name__ == "__main__":
         "model": {
             "provider": "vllm",
             "name": "meta-llama/Meta-Llama-3.1-8B-Instruct",  # or your served alias
-            "max_tokens": 128,
+            "max_tokens": 1024,
             "temperature": 0.4,
         }
     }

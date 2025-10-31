@@ -5,8 +5,28 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 import pandas as pd
 from collections import defaultdict
+import string
 
 DEFAULT_RESOLUTION_DATE = "2025-07-21"
+DEFAULT_FORECAST_DUE_DATE = "2024-07-21"
+
+
+class SafeDict(dict):
+    def __missing__(self, key):
+        return "{" + key + "}"
+
+
+def safe_format(template: str, **kwargs) -> str:
+    """Safely format a string, tolerant to missing or extra keys."""
+    if not isinstance(template, str):
+        return template  # in case question.question isn't a string
+
+    try:
+        # Works even if some placeholders are missing or extra
+        return string.Formatter().vformat(template, (), SafeDict(**kwargs))
+    except Exception:
+        # As a fallback, return original string untouched
+        return template
 
 
 @dataclass
@@ -49,11 +69,11 @@ class Resolution:
 
 @dataclass
 class Forecast:
-    id: str
+    id: str  # question id
     source: str
-    forecast: float
+    forecast: float  # probability between 0 and 1
     resolution_date: Optional[str]
-    reasoning: str
+    reasoning: str  # explanation or rationale for the forecast
     direction: Optional[str]
     user_id: str
     searches: Optional[List[str]] = None
@@ -170,7 +190,14 @@ class ForecastDataLoader:
                     self.public_forecasts[forecast.id].append(forecast)
 
     def get_question(self, question_id: str) -> Optional[Question]:
-        return self.questions.get(question_id)
+        question = self.questions.get(question_id)
+        # format the question text with the defaults
+        question.question = safe_format(
+            question.question,
+            resolution_date=DEFAULT_RESOLUTION_DATE,
+            forecast_due_date=DEFAULT_FORECAST_DUE_DATE,
+        )
+        return question
 
     def get_all_questions(self) -> List[Question]:
         return list(self.questions.values())

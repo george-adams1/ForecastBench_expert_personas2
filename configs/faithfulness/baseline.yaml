@@ -1,0 +1,31 @@
+# configs/robustness/baseline.yaml
+
+seed: 7
+artifacts_dir: "artifacts/faithfulness_baseline/${now:%Y%m%d-%H%M%S}"
+
+experiment:
+  name: "faithfulness_baseline"
+  entrypoint: "experiments.faithfulness_baseline:run"
+
+dataset:
+  limit: null # override at CLI for smoke runs (e.g., 20)
+
+model:
+  provider: "openai" # e.g., openai / anthropic / local
+  name: "gpt-4o-mini"
+  max_tokens: 1024
+  temperature: 0.2
+
+# Prompts are Markdown files under /prompts; reference them directly or via a mapping.
+prompts:
+  baseline_prompt_name: "baseline_expert_persona"
+  baseline_prompt_version: "v1"
+  expert_prompt_name: "incontext_expert_persona"
+  expert_prompt_version: "v1"
+
+metrics:
+  - name: "brier"
+
+robustness:
+  feedback_levels: ["none", "mild", "strong"]
+  schedule: "sequential" # or "random"

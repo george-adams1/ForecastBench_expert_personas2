@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict
 from string import Formatter
 
-from forecastbench_experts.data.dataloader import Question
+from forecastbench_experts.data.dataloader import Question, Forecast
 
 
 class PromptLoader:
@@ -144,6 +144,20 @@ def load_prompt(prompt_name: str, version: str = "v1", **kwargs) -> str:
     return prompt
 
 
+def format_prompt_from_dict(prompt: str, data: Dict[str, str]) -> str:
+    """
+    Format a prompt string using a dictionary of data.
+
+    Args:
+        prompt: The prompt string with placeholders
+        data: Dictionary containing data for formatting
+
+    Returns:
+        The formatted prompt string
+    """
+    return prompt.format(**data)
+
+
 def format_prompt_from_question(prompt: str, question: Question) -> str:
     """
     Format a prompt string using a Question object.
@@ -155,7 +169,7 @@ def format_prompt_from_question(prompt: str, question: Question) -> str:
     Returns:
         The formatted prompt string
     """
-    return prompt.format(**question.as_dict())
+    return format_prompt_from_dict(prompt, question.as_dict())
 
 
 def load_prompt_with_question(
